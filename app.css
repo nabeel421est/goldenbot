@@ -25,3 +25,5 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
 @media(max-width:560px){.g{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .mlogo{flex:none;display:grid;place-items:center;width:84px;height:54px;padding:6px;border-radius:12px;background:#fff;overflow:hidden}.mlogo img{display:block;max-width:100%;max-height:42px;object-fit:contain}.mlogo.none{background:linear-gradient(135deg,#ffe3a6,#f0a35f);color:#32103c}
+.mrows{margin:12px 0 0;display:grid;gap:10px}.mrows dt{color:var(--mute);font-size:14px}.mrows dd{margin:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;font-weight:600}.mrows bdi{overflow-wrap:anywhere;flex:1 1 180px}.mrows button{flex:none;min-height:44px}
+[dir=rtl] .mrows bdi{text-align:right}.mh+p{margin-top:12px}
