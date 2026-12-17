@@ -33,3 +33,5 @@ dialog.wide{width:min(980px,96vw)}#rp{display:grid;gap:18px}.rph{display:grid;ga
 .pl{grid-template-columns:100%}@media(max-width:560px){.bsend{padding:10px 12px;gap:8px}.bsend p{font-size:14px;flex-basis:100%}.bsend .row{width:100%;flex-wrap:nowrap}.bsend .row button{flex:1;padding:6px 8px;font-size:15px}}
 .pl .bal{border-bottom:1px solid var(--line);padding-bottom:8px}.pl .bal b{color:#ffe3a6}
 .lnk{border:0;background:none;padding:0 6px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:500}
+#meForm,#pwForm{align-content:start}#meForm .mrows{margin:0}#me{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}#meErr:empty,#pwErr:empty{display:none}
+@media(max-width:480px){#me{display:none}}

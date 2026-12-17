@@ -27,9 +27,37 @@ $('aForm').onsubmit = async e => {
   } catch (x) { aSay(x.code === 'email_not_confirmed' ? L('أكّد إيميلك من الرسالة أولاً.', 'Confirm your email from the message first.') : x.message === 'not_admin' ? L('هذا الحساب ليس حساب المدير.', 'This is not the manager account.') : x.status === 429 ? L('محاولات كثيرة. انتظر قليلاً.', 'Too many attempts. Wait a little.') : x.status ? L('الإيميل أو كلمة المرور غير صحيحة.', 'The email or password is not right.') : L('تعذّر الاتصال. حاول مجدداً.', 'Could not connect. Try again.')) }
   $('aOk').disabled = false;
 };
-const signOut = () => { keep(null); $('app').hidden = $('out').hidden = true; $('auth').hidden = false; D.ready = false };
+const signOut = () => { keep(null); ME = null; $('me').hidden = true; $('pwForm').reset(); $('pwForm').onchange(); $('app').hidden = $('out').hidden = true; $('auth').hidden = false; D.ready = false };
 $('out').onclick = async () => { try { await call('/auth/v1/logout', { method: 'POST' }, await jwt()) } catch { } signOut() };
-async function enter() { const s = await rows('settings', 'select=*'); if (!s.length) { keep(null); throw new Error('not_admin') } $('auth').hidden = true; $('app').hidden = $('out').hidden = false; await load(); tab(location.hash.slice(1)); tried() }
+async function enter() { const s = await rows('settings', 'select=*'); if (!s.length) { keep(null); throw new Error('not_admin') } $('auth').hidden = true; $('app').hidden = $('out').hidden = false; await load(); tab(location.hash.slice(1)); tried(); loadMe() }
+// ---------- حساب المدير ----------
+let ME = null;
+const inkTo = (e, t, ok) => { $(e).className = ok ? 'ok' : 'late'; $(e).textContent = t };
+async function loadMe() { try { ME = await call('/auth/v1/user', {}, await jwt()); $('meErr').textContent = ''; $('meName').value = ME.user_metadata?.name || ''; drawMe() } catch { inkTo('meErr', L('تعذّر تحميل معلومات الحساب. حدّث الصفحة.', 'Your account details could not load. Refresh the page.')) } }
+function drawMe() {
+  if (!ME) return; const at = t => t ? new Intl.DateTimeFormat(L('ar-u-nu-latn-ca-gregory', 'en-GB'), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(t)) : '—', name = ME.user_metadata?.name;
+  $('pwMail').value = ME.email; $('me').hidden = false; $('me').textContent = name || L('حسابي', 'My account');
+  $('meInfo').innerHTML = [[L('الإيميل', 'Email'), ME.email], [L('الصلاحية', 'Role'), L('مدير', 'Manager')], [L('آخر دخول', 'Last sign-in'), at(ME.last_sign_in_at)], [L('تاريخ إنشاء الحساب', 'Account created'), at(ME.created_at)]].map(([a, b]) => `<div><dt>${a}</dt><dd><bdi>${esc(b)}</bdi></dd></div>`).join('');
+}
+onLang.push(() => { $('meErr').textContent = $('pwErr').textContent = ''; drawMe() });
+$('me').onclick = () => { tab('settings'); $('meBox').scrollIntoView({ block: 'start' }) };
+$('meForm').onsubmit = async e => { e.preventDefault(); const name = $('meName').value.trim(); try { ME = await auth('user', { data: { name } }, await jwt(), 'PUT'); drawMe(); inkTo('meErr', L('حُفظ الاسم.', 'Name saved.'), 1) } catch (x) { inkTo('meErr', oops(x)) } };
+$('pwForm').onchange = () => { for (const i of ['pwOld', 'pwNew', 'pwRe']) $(i).type = $('pwShow').checked ? 'text' : 'password' };
+$('pwForm').onsubmit = async e => {
+  e.preventDefault(); const old = $('pwOld').value, next = $('pwNew').value, bad = (t, f) => { inkTo('pwErr', t); if (f) $(f).focus() }; inkTo('pwErr', ''); if (!ME || $('pwOk').disabled) return;
+  if (!old) return bad(L('اكتب كلمة المرور الحالية.', 'Enter your current password.'), 'pwOld'); if (next.length < 10) return bad(L('كلمة المرور الجديدة قصيرة. اكتب 10 أحرف على الأقل.', 'The new password is too short. Use at least 10 characters.'), 'pwNew');
+  if (next === old) return bad(L('كلمة المرور الجديدة مطابقة للحالية.', 'The new password is the same as the current one.'), 'pwNew'); if (next !== $('pwRe').value) return bad(L('كلمتا المرور الجديدتان غير متطابقتين.', 'The two new passwords do not match.'), 'pwRe');
+  $('pwOk').disabled = true; let step = 'old';
+  try {
+    const s = await auth('token?grant_type=password', { email: ME.email, password: old }); keep(s); step = 'new'; // دخول جديد بكلمة المرور الحالية يثبت أن من يغيّرها هو صاحبها
+    await auth('user', { password: next, current_password: old }, ses.at, 'PUT'); step = 'others'; $('pwForm').reset(); $('pwForm').onchange();
+    await auth('logout?scope=others', {}, ses.at); inkTo('pwErr', L('تغيّرت كلمة المرور، وسُجّل الخروج من الأجهزة الأخرى.', 'Password changed. Other devices are signed out.'), 1);
+  } catch (x) {
+    if (step === 'others') inkTo('pwErr', L('تغيّرت كلمة المرور، لكن تعذّر تسجيل الخروج من الأجهزة الأخرى.', 'Password changed, but other devices could not be signed out.'), 1);
+    else if (x.status === 429) bad(L('محاولات كثيرة. انتظر قليلاً.', 'Too many attempts. Wait a little.')); else if (!x.status || x.status >= 500) bad(L('تعذّر الاتصال. لم تتغير كلمة المرور.', 'Could not connect. The password has not changed.'));
+    else if (step === 'old') bad(L('كلمة المرور الحالية غير صحيحة.', 'The current password is not right.'), 'pwOld'); else bad(x.code === 'same_password' ? L('استُخدمت هذه الكلمة من قبل. اختر غيرها.', 'That is already your password. Choose another.') : x.code === 'weak_password' ? L('كلمة المرور ضعيفة. أضف أرقاماً ورموزاً.', 'The password is weak. Add numbers and symbols.') : L('لم تُقبل كلمة المرور الجديدة. جرّب غيرها.', 'The new password was not accepted. Try another.'), 'pwNew');
+  } $('pwOk').disabled = false;
+};
 // ---------- البيانات ----------
 const D = { orders: [], subs: [], methods: [], gws: [], totals: [], bots: [], releases: [], plans: [], settings: {}, ready: false }, shown = new Set(), urls = new Map();
 let key = store.get('gc5_admin') || '', editM = null;
