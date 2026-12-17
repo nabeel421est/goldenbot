@@ -3,6 +3,15 @@
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); header('Content-Type: text/plain'); exit("error=bad_request\n"); }
 $body = file_get_contents('php://input', false, null, 0, 60001);
 if ($body === false || strlen($body) > 60000) { http_response_code(400); header('Content-Type: text/plain'); exit("error=bad_request\n"); }
+if (($_GET['do'] ?? '') === 'poll') { // سؤال خفيف كل دقيقة: هل توجد تعديلات من الإدارة؟
+    header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
+    if (!preg_match('/^H\|([0-9A-Z]{25})\|([0-9]{1,20})\s*$/', $body, $m)) { http_response_code(400); exit("error=bad_request\n"); }
+    $c = curl_init('https://jivytljpikjgynucqvss.supabase.co/rest/v1/rpc/bot_poll');
+    curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['p_serial' => $m[1], 'p_account' => $m[2]]), CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'apikey: sb_publishable_IPPt6HfEbjjZf5dkpzhs0g_U9JTYpdi'], CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 4]);
+    $d = json_decode((string) curl_exec($c), true); $ok = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE) === 200 && isset($d['rev'], $d['set']);
+    if (!$ok) { http_response_code(($d['message'] ?? '') === 'unknown_serial' ? 400 : 502); exit(($d['message'] ?? '') === 'unknown_serial' ? "error=unknown_serial\n" : "error=server\n"); }
+    exit("ok=1\nrev={$d['rev']}\nset={$d['set']}\n");
+}
 $file = ($_GET['do'] ?? '') === 'file';
 $c = curl_init('https://jivytljpikjgynucqvss.supabase.co/functions/v1/bot' . ($file ? '?do=file' : ''));
 curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => ['Content-Type: text/plain'], CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => $file ? 40 : 10]);
