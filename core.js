@@ -19,7 +19,7 @@ function applyLang() {
 async function call(path, opt = {}, jwt) {
   const r = await fetch(SB + path, { ...opt, headers: { apikey: PUB, ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}), ...(opt.body && !(opt.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...opt.headers } });
   const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null } catch { }
-  if (!r.ok) { const e = new Error(d?.message || d?.msg || d?.error_description || d?.error || 'http_' + r.status); e.status = r.status; e.code = d?.error_code || d?.code; throw e }
+  if (!r.ok) { const e = new Error(d?.message || d?.msg || d?.error_description || d?.error || 'http_' + r.status); e.status = r.status; e.code = d?.error_code || d?.code; e.detail = d?.detail || ''; throw e }
   return d;
 }
 const rpc = (fn, args = {}) => call('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args) });

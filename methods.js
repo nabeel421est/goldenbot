@@ -32,3 +32,7 @@ function methodRows(m) {
   return [];
 }
 const rowsHtml = (m, copy) => `<dl class="mrows">${methodRows(m).map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd><bdi>${esc(v)}</bdi>${c && copy ? `<button type="button" data-cp="${esc(v)}">${L('نسخ', 'Copy')}</button>` : ''}</dd></div>`).join('')}</dl>`;
+// الربط المباشر: أسعار التحويل ثابتة لأن هذه العملات مربوطة بالدولار، وهي نفسها في الخادم
+const FX = { USD: [1, 2], BHD: [.376, 3], SAR: [3.75, 2], AED: [3.6725, 2] };
+const fx = (usdAmount, c) => (Number(usdAmount) * FX[c][0]).toFixed(FX[c][1]) + ' ' + c;
+const payFn = (b, jwt) => call('/functions/v1/pay', { method: 'POST', body: JSON.stringify(b) }, jwt);
