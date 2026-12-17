@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-title-ar="الدفع GoldenBot" data-title-en="GoldenBot payment">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://jivytljpikjgynucqvss.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'self' blob:; frame-src blob:; base-uri 'none'; form-action 'self'">
+<title>الدفع GoldenBot</title><link rel="icon" href="img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="app.css">
+<style>
+.pg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}.pg>*{grid-row:1}@media(max-width:860px){.pg{grid-template-columns:minmax(0,1fr)}.pg>*{grid-row:auto}#sum{order:-1}}
+#sum dl{margin:18px 0 0;display:grid;gap:10px}#sum dl div{display:flex;justify-content:space-between;gap:12px}#sum dt{color:#f9dcb4}#sum dd{margin:0;font-weight:600;overflow-wrap:anywhere}#sum .big{border-top:1px solid #f7cf8a59;padding-top:12px;align-items:center}#sum .big dd{font-size:32px;color:#ffe3a6}
+.m{display:flex;gap:12px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--tint);margin-top:12px;cursor:pointer}.m:has(input:checked){border-color:var(--gold)}.m div{flex:1}.m pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;unicode-bidi:plaintext}.m button{min-height:44px}
+#drop{display:block;border:2px dashed #ffdf9f99;border-radius:16px;padding:20px;text-align:center;margin-top:12px;background:var(--tint)}#drop input{margin-top:10px}#prev{max-width:100%;max-height:260px;border-radius:12px;margin-top:12px}
+.ser{font-size:clamp(18px,2.6vw,24px);color:#ffe3a6;display:block;margin:12px 0}section+section{margin-top:26px}ol{padding-inline-start:22px}
+</style></head><body>
+<div class="bar0"><div class="in"><a class="logo" href="index.html"><svg viewBox="0 0 26 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0cc"/><stop offset=".5" stop-color="#f6bd66"/><stop offset="1" stop-color="#e8664a"/></linearGradient></defs><path d="M7 1v28M19 4v22" stroke="url(#lg)" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="9" width="10" height="14" rx="2.5" fill="url(#lg)"/><rect x="14" y="7" width="10" height="9" rx="2.5" fill="url(#lg)"/></svg> GoldenBot</a><button id="lang" type="button">English</button></div></div>
+<main class="band"><div class="in"><h1 id="ttl" style="margin-bottom:22px"></h1><p id="msg" role="status"></p>
+<div class="pg" id="pg" hidden><div class="zone" id="main"></div>
+<aside class="card" id="sum"><div class="row sp"><h3 data-en="Your order">طلبك</h3><span class="chip"></span></div><dl id="dl"></dl><p style="margin-top:18px"><small data-en="Keep this page's link: your order status and serial appear here.">احتفظ برابط هذه الصفحة، ففيها تظهر حالة الطلب والسيريال.</small></p><button type="button" id="link" style="margin-top:10px;width:100%" data-en="Copy page link">نسخ رابط الصفحة</button></aside></div></div></main>
+<script src="core.js"></script><script src="pay.js"></script></body></html>

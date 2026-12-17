@@ -1,0 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+:root{color-scheme:dark;--ink:#fdf1f0;--zone:linear-gradient(160deg,#ffffff1f,#ffffff0a);--tint:#17051fa6;--line:#ffffff2b;--gold:#ffdf9f;--mute:#e3c3d3;--bad:#ffaab2;--warn:#ffd07f;--good:#9af0d8;--act:linear-gradient(100deg,#ffe3a6,#f6bd66 48%,#ee8f5f);--sh:0 26px 54px -26px #0c0212}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:radial-gradient(760px 620px at 4% 900px,#b02a5b66,transparent 72%),radial-gradient(820px 700px at 100% 1700px,#e8664a3d,transparent 72%),radial-gradient(900px 900px at 10% 100%,#7a1d5c80,transparent 72%),linear-gradient(180deg,#2a0d36,#1c0826 55%,#260b31);color:var(--ink);font:17px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(30px,4.6vw,68px) max(4vw,16px)}.in{max-width:1180px;margin:auto}[hidden]{display:none!important}
+h1,h2,h3,.n,.ser{font-family:Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif}h1,h2,h3,p{margin:0}h1,h2{line-height:1.25}h1{font-size:clamp(32px,4.8vw,52px);font-weight:700}h2{font-size:clamp(25px,3vw,34px);font-weight:600}h3{font-size:20px;font-weight:600}
+.n,.ser{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}.ser{font-weight:600;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;min-height:48px;border-radius:12px}a{color:var(--gold)}
+button,a.b{cursor:pointer;border:1px solid var(--line);background:#ffffff14;color:var(--gold);padding:8px 18px;font-weight:600;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+button.p,a.b.p{background:var(--act);border-color:transparent;color:#32103c;box-shadow:0 14px 28px -14px #f3b45c99}button.x{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+button:hover:enabled,a.b:hover{transform:translateY(-1px)}:focus-visible{outline:3px solid #ffd07f;outline-offset:2px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--tint);color:var(--ink);padding:8px 14px}option{background:#2a0d36;color:#fff}::placeholder{color:#cfaec2;opacity:1}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;flex:none;accent-color:#f6bd66;margin:3px 0 0}
+label{display:block;font-weight:500}label small,.mute{color:var(--mute);font-weight:400}small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+.zone{background:var(--zone);border-radius:24px;box-shadow:var(--sh);border:1px solid var(--line);padding:clamp(18px,2.8vw,32px)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.w{grid-column:1/-1}.late{color:var(--bad)}.soon{color:var(--warn)}.ok{color:var(--good)}
+.note{border:1px solid #ffd07f80;background:#3a1a12b3;border-radius:18px;padding:16px 20px}
+.bar0{position:sticky;top:0;z-index:5;background:#240a2ff2;border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}.bar0 .in{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}.bar0 a{color:var(--ink);text-decoration:none;font-weight:500}.bar0 .logo{font:700 21px Alexandria,sans-serif;color:var(--gold);display:flex;gap:10px;align-items:center;margin-inline-end:auto}.bar0 button{min-height:44px;padding:4px 14px}
+.logo svg{width:26px;height:30px}
+.chip{width:46px;height:34px;flex:none;border-radius:8px;background:linear-gradient(135deg,#ffe7b3,#e2a04a 55%,#b9702b);box-shadow:inset 0 0 0 1px #7a431666;position:relative}.chip::after{content:"";position:absolute;inset:8px 0;border-block:1px solid #7a431699}.chip::before{content:"";position:absolute;inset:0 15px;border-inline:1px solid #7a431699}
+.card{position:relative;overflow:hidden;border-radius:24px;padding:24px;color:#fff;background:linear-gradient(135deg,#3a1046 0%,#23092f 45%,#4a1238 100%);border:1px solid #f7cf8a88;box-shadow:0 34px 60px -24px #1a0420,inset 0 1px 0 #ffffff40}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 0 0,#f3b45c66,transparent 65%),repeating-radial-gradient(circle at 12% 118%,transparent 0 17px,#f7cf8a1f 17px 18px)}.card>*{position:relative}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+@media(max-width:560px){.g{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
