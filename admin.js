@@ -1,4 +1,4 @@
-const FP = '34731ceabe1ba5e1', TERMS = ['m1', 'm3', 'm6', 'm12', 'd7', 'dx'], TABS = ['orders', 'payments', 'plans', 'subs', 'alerts', 'settings'];
+const FP = '34731ceabe1ba5e1', TERMS = ['m1', 'm3', 'm6', 'm12', 'd7', 'dx'], TABS = ['orders', 'payments', 'plans', 'subs', 'alerts', 'updates', 'settings'];
 // ---------- الدخول ----------
 let ses = null, mode = 'in', recov = null;
 const keep = s => { ses = s && { at: s.access_token, rt: s.refresh_token, exp: Date.now() + (s.expires_in - 60) * 1000 }; store.set('gb_rt', ses?.rt ?? null) };
@@ -31,11 +31,11 @@ const signOut = () => { keep(null); $('app').hidden = $('out').hidden = true; $(
 $('out').onclick = async () => { try { await call('/auth/v1/logout', { method: 'POST' }, await jwt()) } catch { } signOut() };
 async function enter() { const s = await rows('settings', 'select=*'); if (!s.length) { keep(null); throw new Error('not_admin') } $('auth').hidden = true; $('app').hidden = $('out').hidden = false; await load(); tab(location.hash.slice(1)); tried() }
 // ---------- البيانات ----------
-const D = { orders: [], subs: [], methods: [], gws: [], plans: [], settings: {}, ready: false }, shown = new Set(), urls = new Map();
+const D = { orders: [], subs: [], methods: [], gws: [], totals: [], bots: [], releases: [], plans: [], settings: {}, ready: false }, shown = new Set(), urls = new Map();
 let key = store.get('gc5_admin') || '', editM = null;
 const hex = s => [...sha256(bytes('check|' + s))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); if (hex(key) !== FP) key = '';
 async function load() {
-  [D.orders, D.subs, D.methods, D.plans, [D.settings], D.gws] = await Promise.all([rows('orders', 'select=*&order=created_at.desc&limit=1000'), rows('subscribers', 'select=*&order=end_on&limit=1000'), rows('payment_methods', 'select=*&order=sort,created_at'), rows('plans', 'select=*&order=months'), rows('settings', 'select=*'), api('/rest/v1/rpc/gateways', 'POST', {})]);
+  [D.orders, D.subs, D.methods, D.plans, [D.settings], D.gws, D.totals, D.bots, D.releases] = await Promise.all([rows('orders', 'select=*&order=created_at.desc&limit=1000'), rows('subscribers', 'select=*&order=end_on&limit=1000'), rows('payment_methods', 'select=*&order=sort,created_at'), rows('plans', 'select=*&order=months'), rows('settings', 'select=*'), api('/rest/v1/rpc/gateways', 'POST', {}), api('/rest/v1/rpc/bot_totals', 'POST', {}), rows('bot_status', 'select=*&limit=1000'), rows('releases', 'select=*')]);
   if (!D.ready) { $('open').checked = D.settings.sales_open; $('waNum').value = D.settings.whatsapp; drawPlans() } D.ready = true; draw();
 }
 const say = (t, undo) => { $('msg').textContent = t; $('msg').hidden = !t; if (undo) { const b = document.createElement('button'); b.textContent = L('تراجع', 'Undo'); b.style.marginInlineStart = '12px'; b.onclick = undo; $('msg').append(b) } if (t) $('msg').scrollIntoView({ block: 'nearest' }) };
@@ -71,7 +71,7 @@ function subCard(s) {
   const n = left(s.end_on), k = state(s), on = shown.has(s.id), id = esc(s.id), tot = Math.max(1, Math.round((day(s.end_on) - day(s.start_on)) / 864e5));
   return `<article class="card">${face(s, '<span class="chip"></span>')}<div class="row"><span class="ser">${on ? esc(s.serial) : '•••••-•••••-•••••-•••••-•••••'}</span><button type="button" class="eye" data-do="eye" data-id="${id}" aria-pressed="${on}" aria-label="${on ? L('إخفاء السيريال', 'Hide serial') : L('إظهار السيريال', 'Show serial')}">${EYE(on)}</button></div>
 <div class="row"><div><small>${L('الدولة', 'Country')}</small>${esc(countryName(s.country))}</div><div><small>${L('صالح حتى', 'Valid until')}</small><span class="n">${esc(fmt(s.end_on))}</span></div></div>
-<div class="more">${pair(L('الجوال', 'Mobile'), '+' + num(s), L('حساب MT5', 'MT5 account'), s.account || L('أي حساب', 'Any'))}<dl class="tiles"><div><dt>${L('البداية', 'Start')}</dt><dd class="n">${esc(fmt(s.start_on))}</dd></div><div><dt>${L('المدة', 'Duration')}</dt><dd>${esc(termName(s.term, s.days))}</dd></div><div><dt>${L('الانتهاء', 'End')}</dt><dd class="n">${esc(fmt(s.end_on))}</dd></div></dl><div><div class="row"><span class="rem">${remain(n)}</span><span class="tag ${k}">${SN()[k]}</span></div><div class="bar"><i style="width:${n < 0 ? 0 : Math.min(100, Math.max(3, 100 * n / tot))}%"></i></div></div></div>
+<div class="more">${pair(L('الجوال', 'Mobile'), '+' + num(s), L('حساب MT5', 'MT5 account'), s.account || L('أي حساب', 'Any'))}<dl class="tiles"><div><dt>${L('البداية', 'Start')}</dt><dd class="n">${esc(fmt(s.start_on))}</dd></div><div><dt>${L('المدة', 'Duration')}</dt><dd>${esc(termName(s.term, s.days))}</dd></div><div><dt>${L('الانتهاء', 'End')}</dt><dd class="n">${esc(fmt(s.end_on))}</dd></div></dl><div><div class="row"><span class="rem">${remain(n)}</span><span class="tag ${k}">${SN()[k]}</span></div><div class="bar"><i style="width:${n < 0 ? 0 : Math.min(100, Math.max(3, 100 * n / tot))}%"></i></div></div>${plBox(s)}</div>
 <div class="acts"><button class="p" data-do="copy" data-id="${id}">${L('نسخ', 'Copy')}</button><button data-do="renew" data-id="${id}">${L('تجديد', 'Renew')}</button><button data-do="edit" data-id="${id}">${L('تعديل', 'Edit')}</button><button class="x" data-do="delSub" data-id="${id}">${L('حذف', 'Delete')}</button></div></article>`;
 }
 const serialText = s => L(`مرحباً ${s.name}\nرقم السيريال الخاص بك في GoldenBot:\n${s.serial}\nصالح حتى ${fmt(s.end_on)}.`, `Hello ${s.name}\nYour GoldenBot serial:\n${s.serial}\nValid until ${fmt(s.end_on)}.`);
@@ -82,6 +82,7 @@ function draw() {
   $('fP').textContent = by('paid').length; $('fN').textContent = nw.length; $('fA').textContent = cnt('ok') + cnt('soon'); $('fS').textContent = cnt('soon'); $('bN').textContent = nw.length || ''; $('bP').textContent = by('paid').length || ''; $('bA').textContent = soon || '';
   $('oList').innerHTML = nw.map(orderCard).join('') || none(L('لا توجد طلبات جديدة. ستظهر هنا عندما يسجّل الزوار في الموقع.', 'No new orders. They appear here when visitors sign up on the website.'));
   $('pList').innerHTML = by('paid').map(orderCard).join('') || none(L('لا توجد إيصالات للمراجعة.', 'No receipts to review.')); $('dList').innerHTML = by('approved').map(orderCard).join('') || none(L('لا توجد مدفوعات مقبولة بعد.', 'No accepted payments yet.')); loadReceipts();
+  drawReleases();
   $('mList').innerHTML = D.methods.map(m => `<div class="meth"><div class="row sp"><h3>${logoBox(m.logo)}<span>${esc(methodName(m))}</span></h3>${((on, w) => `<span class="tag ${on ? w ? 'soon' : 'ok' : 'late'}">${on ? w ? L('لم تُفعّل بعد', 'Not live yet') : L('ظاهرة', 'Shown') : L('مخفية', 'Hidden')}</span>`)(m.active, isAuto(m) && gwText(gwOf(m.id))[1] !== 'ok')}</div>${methodBody(m)}<div class="acts"><button data-do="mEdit" data-id="${esc(m.id)}">${L('تعديل', 'Edit')}</button><button data-do="mHide" data-id="${esc(m.id)}">${m.active ? L('إخفاء', 'Hide') : L('إظهار', 'Show')}</button><button class="x" data-do="mDel" data-id="${esc(m.id)}">${L('حذف', 'Delete')}</button></div></div>`).join('') || none(L('لم تُضف أي وسيلة دفع. لا يستطيع الزوار الاشتراك قبل إضافة واحدة على الأقل.', 'No payment method yet. Visitors cannot subscribe until you add at least one.'));
   const q = $('q').value.trim().toLowerCase(), f = $('show').value; $('sList').innerHTML = st.filter(([s, k]) => (!f || f === k) && (!q || [s.name, s.phone, num(s), s.serial, s.account, s.email].some(x => String(x || '').toLowerCase().includes(q)))).map(x => subCard(x[0])).join('') || none(D.subs.length ? L('لا توجد نتائج مطابقة.', 'No matches.') : L('لا يوجد مشتركون بعد.', 'No subscribers yet.'));
   $('aList').innerHTML = st.filter(x => x[1] !== 'ok').sort((a, b) => (a[1] === 'late') - (b[1] === 'late') || (a[0].end_on < b[0].end_on ? -1 : 1)).map(([s, k]) => `<article class="card">${face(s, `<span class="tag ${k}">${SN()[k]}</span>`)}<span class="rem">${remain(left(s.end_on))}</span><div class="acts"><button class="p" data-do="renew" data-id="${esc(s.id)}">${L('تجديد', 'Renew')}</button><a class="b" target="_blank" rel="noopener" href="${esc(wa(num(s), warnText(s)))}">${L('تذكير بالواتساب', 'WhatsApp reminder')}</a></div></article>`).join('') || none(L('لا توجد اشتراكات تنتهي خلال هذه المدة.', 'No subscriptions end in this period.'));
@@ -101,6 +102,7 @@ $('dForm').onsubmit = async e => { e.preventDefault(); if (!job || $('dOk').disa
 const field = (i, t, v, x = '') => `<label for="${i}">${t}<input id="${i}" value="${esc(v)}" ${x}></label>`, terms = sel => TERMS.filter(t => t !== 'dx').map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${esc(planName(t))}</option>`).join('');
 function serialDone(s) { dialog(L('السيريال جاهز', 'The serial is ready'), `<span class="ser" style="font-size:20px">${esc(s.serial)}</span><p>${esc(s.name)} · ${L('حتى', 'until')} <span class="n">${esc(fmt(s.end_on))}</span></p><div class="row"><button type="button" class="p" id="dCp">${L('نسخ السيريال', 'Copy serial')}</button><a class="b" target="_blank" rel="noopener" href="${esc(wa(num(s), serialText(s)))}">${L('إرسال بالواتساب', 'Send on WhatsApp')}</a></div>`, '', null); $('dCp').onclick = e => copyText(s.serial, e.target) }
 const ACT = {
+  report: s => openReport(s), relToggle: async r => { try { await patch('releases', 'id=eq.' + r.id, { active: !r.active }); await load(); say(r.active ? L('أُوقف هذا الإصدار، ولن يُعرض على المشتركين.', 'This version is paused and no longer offered.') : L('أصبح الإصدار متاحاً من جديد.', 'This version is offered again.')) } catch (x) { say(oops(x)) } },
   gTry: async (_, b) => { b.disabled = true; $('mErr').textContent = ''; try { location.href = (await payFn({ action: 'try', method: editM }, await jwt())).url } catch (x) { b.disabled = false; gErr(x) } },
   reload: () => load().then(() => say(L('تم التحديث.', 'Updated.')), x => say(oops(x))),
   eye: s => { shown.has(s.id) ? shown.delete(s.id) : shown.add(s.id); draw() }, copy: (s, b) => copyText(s.serial, b), link: (o, b) => copyText(payLink(o), b),
@@ -125,7 +127,7 @@ const ACT = {
   mHide: async m => { try { await patch('payment_methods', 'id=eq.' + m.id, { active: !m.active }); await load() } catch (x) { say(oops(x)) } },
   mDel: m => dialog(L('حذف وسيلة الدفع', 'Delete payment method'), `<p>${esc(L(m.name_ar, m.name_en || m.name_ar))}</p>`, L('حذف', 'Delete'), async () => { await api('/rest/v1/payment_methods?id=eq.' + m.id, 'DELETE'); if (editM === m.id) mReset() })
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id, x = id && [...D.orders, ...D.subs, ...D.methods].find(y => y.id === id); if (!id || x) ACT[b.dataset.do](x || b, b) });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const id = b.dataset.id, x = id && [...D.orders, ...D.subs, ...D.methods, ...D.releases].find(y => y.id === id); if (!id || x) ACT[b.dataset.do](x || b, b) });
 // ---------- النماذج ----------
 let logo = '';
 // تُصغَّر الصورة داخل المتصفح وتُعاد كتابتها قبل الحفظ، فلا يُحفظ الملف الأصلي
@@ -253,6 +255,7 @@ function mRead() {
   if (!v('mAr') || !v('mdAr')) return [L('اكتب الاسم وبيانات التحويل بالعربية.', 'Enter the Arabic name and transfer details.'), v('mAr') ? 'mdAr' : 'mAr'];
   return { name_ar: v('mAr'), name_en: v('mEn'), details_ar: v('mdAr'), details_en: v('mdEn'), kind: 'text', data: {} };
 }
+$('uForm').noValidate = true; $('uForm').onsubmit = publishRelease; $('dlg').addEventListener('close', () => $('dlg').classList.remove('wide'));
 $('mForm').noValidate = true;
 $('mForm').onsubmit = async e => {
   e.preventDefault(); $('mErr').textContent = ''; if (autoOn()) return gSave(); const b = mRead(); if (Array.isArray(b)) { $('mErr').textContent = b[0]; return $(b[1]).focus() } b.logo = logo; $('mOk').disabled = true;
