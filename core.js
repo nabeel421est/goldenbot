@@ -36,6 +36,9 @@ function intlPhone(phone, country) {
   if (/^(\+|00)/.test(raw)) return p.replace(/^00/, ''); p = p.replace(/^0+/, '');
   return c && !(p.startsWith(c) && p.length > c.length + 6) ? c + p : p;
 }
+// شعار وسيلة الدفع: صورة مصغّرة محفوظة كنص، أو أيقونة بطاقة عامة إن لم يوجد
+const isLogo = s => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '');
+const logoBox = s => isLogo(s) ? `<span class="mlogo"><img alt="" src="${s}"></span>` : `<span class="mlogo none" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4" stroke-linecap="round"/></svg></span>`;
 const wa = (num, t) => 'https://wa.me/' + num + (t ? '?text=' + encodeURIComponent(t) : '');
 async function copyText(t, b) { const o = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = L('تم النسخ', 'Copied') } catch { b.textContent = L('انسخه يدوياً', 'Copy it by hand') } setTimeout(() => b.textContent = o, 1500) }
 if ($('lang')) $('lang').onclick = () => { lang = L('en', 'ar'); store.set('gb_lang', lang); applyLang() };
