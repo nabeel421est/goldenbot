@@ -34,5 +34,7 @@ $('form').onsubmit = async e => {
   catch (x) { show(x.message); busy = false; $('pay').disabled = false }
 };
 addEventListener('pageshow', () => { busy = false; $('pay').disabled = false });
-onLang.push(draw); applyLang();
+// فيديو طريقة العمل بلغة الصفحة
+const howVideo = () => { const v = $('howVid'), f = `media/how-${L('ar', 'en')}`; if (!v || $('howSrc').getAttribute('src') === f + '.mp4') return; v.pause(); v.poster = f + '.jpg'; $('howSrc').src = f + '.mp4'; v.load() };
+onLang.push(draw, howVideo); applyLang();
 rpc('site_info').then(d => { info = d; draw() }, () => { failed = true; draw() });
