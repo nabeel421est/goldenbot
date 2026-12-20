@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flash Bot – MT5</title>
+<style>
+  :root{
+    --bg:#0b1424; --card:#13213a; --field:#0f1b30; --line:#24385c;
+    --text:#e8eefb; --muted:#8fa3c4; --gold:#f5c542; --gold2:#e0a915;
+    --green:#2fd27a; --red:#ff5a5f; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -200px,#1c3157 0%,var(--bg) 60%);
+       color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:24px 14px 40px}
+  .wrap{width:100%;max-width:440px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  h1{margin:0;text-align:center;font-size:30px;letter-spacing:1px;direction:ltr}
+  h1 .g{color:var(--gold)} h1 .b{color:#5aa2ff}
+  .sub{text-align:center;color:var(--muted);margin:6px 0 20px;font-size:14px;direction:ltr}
+  .status{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;letter-spacing:.5px;direction:ltr}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+  .dot.on{background:var(--green);box-shadow:0 0 10px var(--green)} .dot.wait{background:var(--gold);box-shadow:0 0 10px var(--gold);animation:p 1s infinite}
+  @keyframes p{50%{opacity:.35}}
+  label{display:block;margin:16px 0 6px;color:var(--muted);font-size:13px}
+  input,select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 14px;font-size:16px;outline:none;direction:ltr;text-align:left}
+  input:focus,select:focus{border-color:var(--gold)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  details{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:4px 12px 12px}
+  summary{cursor:pointer;color:var(--gold);padding:8px 0;font-size:14px}
+  .hint{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
+  button{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;letter-spacing:.5px;cursor:pointer;margin-top:20px}
+  .primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1b1300}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--text);margin-top:10px}
+  .danger{background:#3a1620;border:1px solid #6b2433;color:#ffb3b8;margin-top:10px}
+  button:disabled{opacity:.6;cursor:wait}
+  .err{background:#3a1620;color:#ffb3b8;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:14px;display:none}
+  .banner{background:#2a2410;border:1px solid #5b4a12;color:#f5d77a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:16px;display:none}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:17px;direction:ltr} .stat span{color:var(--muted);font-size:12px}
+  .pos{margin-top:16px} .pos h3,.logs h3{font-size:14px;color:var(--muted);margin:0 0 8px}
+  .p{display:flex;justify-content:space-between;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14px;direction:ltr}
+  .buy{color:var(--green)} .sell{color:var(--red)} .plus{color:var(--green)} .minus{color:var(--red)}
+  .logs{margin-top:16px;max-height:240px;overflow:auto}
+  .l{font-size:13px;padding:6px 0;border-bottom:1px solid #1b2b47;line-height:1.5} .l time{color:var(--muted);font-size:11px;margin-left:6px}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.7}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>⚡ <span class="g">FLASH</span> <span class="b">BOT</span></h1>
+    <div class="sub">Auto Trading for MT5</div>
+
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">DISCONNECTED</span></div>
+
+    <!-- connect form -->
+    <form id="form" autocomplete="off">
+      <label>سيريال الاشتراك (GoldenBot)</label>
+      <input id="serial" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" autocapitalize="characters">
+      <label>رقم حساب MT5 (Login)</label>
+      <input id="login" inputmode="numeric" placeholder="12345678">
+      <label>كلمة سر MT5</label>
+      <input id="password" type="password" placeholder="••••••••">
+      <label>السيرفر (Server)</label>
+      <input id="server" placeholder="Broker-MT5Real">
+      <div class="row">
+        <div><label>الرمز</label>
+          <select id="symbol"><option>XAUUSD</option><option>XAUUSDm</option><option>BTCUSD</option><option>EURUSD</option></select></div>
+        <div><label>حجم اللوت</label>
+          <select id="lot"><option>0.01</option><option>0.02</option><option>0.05</option><option>0.10</option><option>0.20</option><option>0.50</option><option>1.00</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>الفريم</label>
+          <select id="timeframe"><option value="1m">1 دقيقة</option><option value="5m">5 دقائق</option><option value="15m">15 دقيقة</option><option value="1h">ساعة</option></select></div>
+        <div><label>أقصى خسارة للحساب %</label>
+          <input id="maxLossPercent" type="number" value="20" min="1" max="90"></div>
+      </div>
+      <details>
+        <summary>إعدادات متقدمة</summary>
+        <div class="row">
+          <div><label>أقصى صفقات مفتوحة</label><input id="maxOpenTrades" type="number" value="10" min="1" max="100"></div>
+          <div><label>وقف خسارة لكل صفقة ($ من السعر)</label><input id="stopLossPrice" type="number" value="0" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label>نسبة الارتداد للإغلاق %</label><input id="pullbackPercent" type="number" value="10" min="1" max="90"></div>
+          <div><label>أقل ربح لتفعيل الإغلاق</label><input id="minProfit" type="number" value="1" min="0.01" step="any"></div>
+        </div>
+        <div class="hint">وقف الخسارة 0 = بدون وقف لكل صفقة (يبقى حد أقصى خسارة الحساب فعّالاً).</div>
+      </details>
+      <div class="err" id="err"></div>
+      <button class="primary" id="connectBtn" type="submit">CONNECT TO MT5</button>
+    </form>
+
+    <!-- dashboard -->
+    <div id="dash" class="hidden">
+      <div class="stats">
+        <div class="stat"><b id="sBal">–</b><span>الرصيد</span></div>
+        <div class="stat"><b id="sEq">–</b><span>السيولة</span></div>
+        <div class="stat"><b id="sPl">–</b><span>الربح العائم</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sOpen">0</b><span>صفقات فُتحت</span></div>
+        <div class="stat"><b id="sClosed">0</b><span>صفقات أُغلقت</span></div>
+        <div class="stat"><b id="sReal">0</b><span>ربح محقق</span></div>
+      </div>
+      <div class="pos"><h3>الصفقات المفتوحة</h3><div id="positions"><div class="hint">لا توجد صفقات بعد. البوت ينتظر إغلاق الشمعة التالية.</div></div></div>
+      <div class="logs"><h3>السجل</h3><div id="logs"></div></div>
+      <button class="ghost" id="stopBtn">إيقاف البوت (تبقى الصفقات مفتوحة)</button>
+      <button class="danger" id="stopAllBtn">إيقاف البوت وإغلاق كل صفقاته</button>
+      <button class="ghost hidden" id="newBtn">اتصال جديد</button>
+    </div>
+
+    <div class="foot">Flash Bot v1.0 • التداول عالي المخاطر ولا يوجد ربح مضمون<br>كلمة السر تُرسل مشفّرة إلى MetaApi ولا تُحفظ على هذا الموقع<br><a href="/" style="color:#8fa3c4">goldenbot.online</a></div>
+  </div>
+</div>
+
+<script>
+const API = 'https://jivytljpikjgynucqvss.supabase.co/functions/v1/flash-bot';
+const $ = id => document.getElementById(id);
+const store = {
+  get(){ try{ return localStorage.getItem('flash_token'); }catch(e){ return window.__ft || null; } },
+  set(v){ try{ v ? localStorage.setItem('flash_token', v) : localStorage.removeItem('flash_token'); }catch(e){ window.__ft = v; } }
+};
+let token = store.get(), poll = null;
+const api = async (path, body) => {
+  const r = await fetch(API + '/' + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'تعذّر الاتصال بالخادم'); e.status = r.status; throw e; }
+  return j;
+};
+const money = v => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(2);
+const signCls = v => v > 0 ? 'plus' : v < 0 ? 'minus' : '';
+function setStatus(state){
+  const map = { running:['on','CONNECTED • RUNNING'], connecting:['wait','CONNECTING…'], stopped:['','STOPPED'], error:['','CONNECTION ERROR'] };
+  const [cls, txt] = map[state] || ['','DISCONNECTED'];
+  $('dot').className = 'dot ' + cls; $('statusText').textContent = txt;
+}
+function showErr(msg){ $('err').textContent = msg; $('err').style.display = msg ? 'block' : 'none'; }
+function showDash(on){ $('form').classList.toggle('hidden', on); $('dash').classList.toggle('hidden', !on); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); showErr('');
+  const body = {};
+  ['serial','login','password','server','symbol','lot','timeframe','maxLossPercent','maxOpenTrades','stopLossPrice','pullbackPercent','minProfit']
+    .forEach(k => body[k] = $(k).value);
+  $('connectBtn').disabled = true; $('connectBtn').textContent = 'جاري الاتصال…'; setStatus('connecting');
+  try {
+    const j = await api('connect', body);
+    $('password').value = '';
+    token = j.token; store.set(token); start();
+  } catch (err) { showErr(err.message); setStatus(''); }
+  finally { $('connectBtn').disabled = false; $('connectBtn').textContent = 'CONNECT TO MT5'; }
+});
+
+async function refresh(){
+  if (!token) return;
+  let j;
+  try { j = await api('status', { token }); }
+  catch (e) { if (e.status === 404) { store.set(null); token = null; clearInterval(poll); showDash(false); setStatus(''); } return; }
+  setStatus(j.status);
+  const ended = j.status === 'stopped' || j.status === 'error';
+  $('stopBtn').classList.toggle('hidden', ended); $('stopAllBtn').classList.toggle('hidden', ended || j.status !== 'running'); $('newBtn').classList.toggle('hidden', !ended);
+  const a = j.snapshot && j.snapshot.account;
+  if (a) {
+    $('sBal').textContent = money(a.balance); $('sEq').textContent = money(a.equity);
+    const fl = a.equity - a.balance; $('sPl').textContent = money(fl); $('sPl').className = signCls(fl);
+  }
+  const st = j.stats || {};
+  $('sOpen').textContent = st.opened || 0; $('sClosed').textContent = st.closed || 0;
+  $('sReal').textContent = money(st.realized || 0); $('sReal').className = signCls(st.realized);
+  const pos = (j.snapshot && j.snapshot.positions) || [];
+  $('positions').innerHTML = pos.length ? pos.map(p =>
+    `<div class="p"><span class="${p.side}">${p.side.toUpperCase()} ${p.volume}</span><span>@ ${Number(p.openPrice).toFixed(2)}</span><b class="${signCls(p.profit)}">${money(p.profit)}</b></div>`).join('')
+    : '<div class="hint">' + (j.status === 'running' ? 'لا توجد صفقات مفتوحة الآن. البوت ينتظر إغلاق الشمعة التالية.' : 'لا توجد صفقات.') + '</div>';
+  $('logs').innerHTML = (j.logs || []).map(l => `<div class="l"><time>${new Date(l.time).toLocaleTimeString()}</time>${escapeHtml(l.msg)}</div>`).join('');
+}
+function start(){ showDash(true); refresh(); clearInterval(poll); poll = setInterval(refresh, 5000); }
+async function stop(closeAll){
+  if (closeAll && !confirm('سيتم إغلاق كل صفقات البوت المفتوحة الآن على حسابك الحقيقي. متأكد؟')) return;
+  try { await api('stop', { token, closeAll }); } catch (e) { alert(e.message); }
+  refresh();
+}
+$('stopBtn').onclick = () => stop(false);
+$('stopAllBtn').onclick = () => stop(true);
+$('newBtn').onclick = () => { store.set(null); token = null; clearInterval(poll); showDash(false); setStatus(''); };
+if (token) start();
+</script>
+</body>
+</html>
