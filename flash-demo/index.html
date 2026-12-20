@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flash Bot – Demo</title>
+<style>
+  :root{
+    --bg:#0b1424; --card:#13213a; --field:#0f1b30; --line:#24385c;
+    --text:#e8eefb; --muted:#8fa3c4; --gold:#f5c542; --gold2:#e0a915;
+    --green:#2fd27a; --red:#ff5a5f; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -200px,#1c3157 0%,var(--bg) 60%);
+       color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:24px 14px 40px}
+  .wrap{width:100%;max-width:440px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  h1{margin:0;text-align:center;font-size:30px;letter-spacing:1px;direction:ltr}
+  h1 .g{color:var(--gold)} h1 .b{color:#5aa2ff}
+  .sub{text-align:center;color:var(--muted);margin:6px 0 20px;font-size:14px;direction:ltr}
+  .status{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;letter-spacing:.5px;direction:ltr}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+  .dot.on{background:var(--green);box-shadow:0 0 10px var(--green)} .dot.wait{background:var(--gold);box-shadow:0 0 10px var(--gold);animation:p 1s infinite}
+  @keyframes p{50%{opacity:.35}}
+  label{display:block;margin:16px 0 6px;color:var(--muted);font-size:13px}
+  input,select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 14px;font-size:16px;outline:none;direction:ltr;text-align:left}
+  input:focus,select:focus{border-color:var(--gold)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  details{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:4px 12px 12px}
+  summary{cursor:pointer;color:var(--gold);padding:8px 0;font-size:14px}
+  .hint{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
+  button{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;letter-spacing:.5px;cursor:pointer;margin-top:20px}
+  .primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1b1300}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--text);margin-top:10px}
+  .danger{background:#3a1620;border:1px solid #6b2433;color:#ffb3b8;margin-top:10px}
+  button:disabled{opacity:.6;cursor:wait}
+  .err{background:#3a1620;color:#ffb3b8;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:14px;display:none}
+  .banner{background:#2a2410;border:1px solid #5b4a12;color:#f5d77a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:16px;display:none}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:17px;direction:ltr} .stat span{color:var(--muted);font-size:12px}
+  .pos{margin-top:16px} .pos h3,.logs h3{font-size:14px;color:var(--muted);margin:0 0 8px}
+  .p{display:flex;justify-content:space-between;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14px;direction:ltr}
+  .buy{color:var(--green)} .sell{color:var(--red)} .plus{color:var(--green)} .minus{color:var(--red)}
+  .logs{margin-top:16px;max-height:240px;overflow:auto}
+  .l{font-size:13px;padding:6px 0;border-bottom:1px solid #1b2b47;line-height:1.5} .l time{color:var(--muted);font-size:11px;margin-left:6px}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.7}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>⚡ <span class="g">FLASH</span> <span class="b">BOT</span></h1>
+    <div class="sub">Auto Trading for MT5</div>
+    <div class="banner" id="demoBanner" style="display:block">نسخة تجريبية: حساب وهمي برصيد 1000$ وأسعار محاكاة مسرّعة (كل دقيقة = 6 ثوانٍ). لا يوجد اتصال بأي حساب حقيقي.</div>
+
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">DISCONNECTED</span></div>
+
+    <!-- connect form -->
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div><label>الرمز</label>
+          <select id="symbol"><option>XAUUSD</option><option>XAUUSDm</option><option>BTCUSD</option><option>EURUSD</option></select></div>
+        <div><label>حجم اللوت</label>
+          <select id="lot"><option>0.01</option><option>0.02</option><option>0.05</option><option>0.10</option><option>0.20</option><option>0.50</option><option>1.00</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>الفريم</label>
+          <select id="timeframe"><option value="1m">1 دقيقة</option><option value="5m">5 دقائق</option><option value="15m">15 دقيقة</option><option value="1h">ساعة</option></select></div>
+        <div><label>أقصى خسارة للحساب %</label>
+          <input id="maxLossPercent" type="number" value="20" min="1" max="90"></div>
+      </div>
+      <details>
+        <summary>إعدادات متقدمة</summary>
+        <div class="row">
+          <div><label>أقصى صفقات مفتوحة</label><input id="maxOpenTrades" type="number" value="10" min="1" max="100"></div>
+          <div><label>وقف خسارة لكل صفقة ($ من السعر)</label><input id="stopLossPrice" type="number" value="0" min="0" step="any"></div>
+        </div>
+        <div class="row">
+          <div><label>نسبة الارتداد للإغلاق %</label><input id="pullbackPercent" type="number" value="10" min="1" max="90"></div>
+          <div><label>أقل ربح لتفعيل الإغلاق</label><input id="minProfit" type="number" value="1" min="0.01" step="any"></div>
+        </div>
+        <div class="hint">وقف الخسارة 0 = بدون وقف لكل صفقة (يبقى حد أقصى خسارة الحساب فعّالاً).</div>
+      </details>
+      <div class="err" id="err"></div>
+      <button class="primary" id="connectBtn" type="submit">START DEMO</button>
+    </form>
+
+    <!-- dashboard -->
+    <div id="dash" class="hidden">
+      <div class="stats">
+        <div class="stat"><b id="sBal">–</b><span>الرصيد</span></div>
+        <div class="stat"><b id="sEq">–</b><span>السيولة</span></div>
+        <div class="stat"><b id="sPl">–</b><span>الربح العائم</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sOpen">0</b><span>صفقات فُتحت</span></div>
+        <div class="stat"><b id="sClosed">0</b><span>صفقات أُغلقت</span></div>
+        <div class="stat"><b id="sReal">0</b><span>ربح محقق</span></div>
+      </div>
+      <div class="pos"><h3>الصفقات المفتوحة</h3><div id="positions"><div class="hint">لا توجد صفقات بعد. البوت ينتظر إغلاق الشمعة التالية.</div></div></div>
+      <div class="logs"><h3>السجل</h3><div id="logs"></div></div>
+      <button class="ghost" id="stopBtn">إيقاف البوت (تبقى الصفقات مفتوحة)</button>
+      <button class="danger" id="stopAllBtn">إيقاف البوت وإغلاق كل صفقاته</button>
+      <button class="ghost hidden" id="newBtn">اتصال جديد</button>
+    </div>
+
+    <div class="foot">Flash Bot v1.0 • التداول عالي المخاطر ولا يوجد ربح مضمون<br>نسخة تجريبية للعرض فقط</div>
+  </div>
+</div>
+
+<script>
+
+
+/**
+ * Flash Bot candle strategy (one engine per connected account).
+ *
+ * Rules:
+ *  - When a candle closes green (close > open) -> open one BUY.
+ *  - When a candle closes red   (close < open) -> open one SELL.
+ *  - Each position is closed only while it is in profit, after its profit has
+ *    pulled back `pullbackPercent` % from the highest profit it reached
+ *    (and that highest profit was at least `minProfit`).
+ *  - Protection:
+ *      maxOpenTrades     : no new trades while this many bot trades are open
+ *      stopLossPrice     : optional stop loss distance in price (e.g. 5 = $5 on gold)
+ *      maxLossPercent    : if equity falls this % below the starting balance,
+ *                          close every bot trade and stop the bot
+ *
+ * The broker is injected so the same engine runs on MetaApi or on the demo broker.
+ * broker interface:
+ *   getAccountInfo() -> {balance, equity, currency}
+ *   getPositions()   -> [{id, type, symbol, magic, volume, openPrice, currentPrice, unrealizedProfit, profit}]
+ *   getCandles(symbol, timeframe, limit) -> [{time, open, high, low, close}] oldest -> newest
+ *   buy(symbol, volume, stopLossPrice, comment) / sell(...)
+ *   closePosition(id)
+ */
+
+const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3 };
+
+class CandleStrategy {
+  constructor(broker, settings, { magic = 20261220, now = () => Date.now(), onLog = () => {} } = {}) {
+    this.broker = broker;
+    this.s = {
+      symbol: 'XAUUSD',
+      lot: 0.01,
+      timeframe: '1m',
+      pullbackPercent: 10,
+      minProfit: 1,
+      maxOpenTrades: 10,
+      stopLossPrice: 0,
+      maxLossPercent: 20,
+      ...settings
+    };
+    this.magic = magic;
+    this.now = now;
+    this.onLog = onLog;
+    this.lastCandleTime = null; // ms of the last closed candle already handled
+    this.peaks = {};           // positionId -> highest profit seen
+    this.startBalance = null;
+    this.stopped = false;
+    this.stopReason = null;
+    this.busy = false;
+    this.stats = { opened: 0, closed: 0, realized: 0 };
+  }
+
+  log(msg) { this.onLog({ time: new Date(this.now()).toISOString(), msg }); }
+
+  botPositions(all) {
+    return all.filter(p => p.magic === this.magic && p.symbol === this.s.symbol);
+  }
+
+  profitOf(p) {
+    return typeof p.unrealizedProfit === 'number' ? p.unrealizedProfit : p.profit;
+  }
+
+  async tick() {
+    if (this.stopped || this.busy) return;
+    this.busy = true;
+    try {
+      const info = await this.broker.getAccountInfo();
+      if (this.startBalance === null) {
+        this.startBalance = info.balance;
+        this.log(`بدأ البوت. الرصيد الابتدائي ${info.balance.toFixed(2)} ${info.currency || ''}`.trim());
+      }
+
+      let positions = this.botPositions(await this.broker.getPositions());
+
+      // 1) Account protection: maximum loss from the starting balance
+      if (this.s.maxLossPercent > 0) {
+        const floor = this.startBalance * (1 - this.s.maxLossPercent / 100);
+        if (info.equity <= floor) {
+          this.log(`⚠️ وصلت الخسارة إلى الحد الأقصى (${this.s.maxLossPercent}%). إغلاق كل صفقات البوت وإيقافه.`);
+          await this.closeAll(positions);
+          this.stop(`max_loss`);
+          return;
+        }
+      }
+
+      // 2) Close rule: in profit, after a pullback from the peak profit
+      const live = new Set();
+      for (const p of positions) {
+        live.add(String(p.id));
+        const profit = this.profitOf(p);
+        const prevPeak = this.peaks[p.id] ?? 0;
+        const peak = Math.max(prevPeak, profit);
+        this.peaks[p.id] = peak;
+        const trigger = peak * (1 - this.s.pullbackPercent / 100);
+        if (peak >= this.s.minProfit && profit > 0 && profit <= trigger) {
+          try {
+            await this.broker.closePosition(p.id);
+            this.stats.closed++;
+            this.stats.realized += profit;
+            live.delete(String(p.id));
+            delete this.peaks[p.id];
+            this.log(`✅ إغلاق ${p.type === 'POSITION_TYPE_BUY' ? 'شراء' : 'بيع'} #${p.id} بربح ${profit.toFixed(2)} (أعلى ربح ${peak.toFixed(2)})`);
+          } catch (e) {
+            this.log(`تعذّر إغلاق #${p.id}: ${e.message}`);
+          }
+        }
+      }
+      // forget peaks of positions closed elsewhere (stop loss, manual close)
+      for (const id of Object.keys(this.peaks)) if (!live.has(String(id))) delete this.peaks[id];
+      positions = positions.filter(p => live.has(String(p.id)));
+
+      // 3) Entry rule: one trade per closed candle
+      const tf = TF_MS[this.s.timeframe] || 60e3;
+      const candles = await this.broker.getCandles(this.s.symbol, this.s.timeframe, 5);
+      const closed = candles.filter(c => new Date(c.time).getTime() + tf <= this.now());
+      const last = closed[closed.length - 1];
+      if (!last) return;
+      const lastTime = new Date(last.time).getTime();
+
+      if (this.lastCandleTime === null) {
+        // first run: do not trade on a candle that closed before the bot started
+        this.lastCandleTime = lastTime;
+        return;
+      }
+      if (lastTime <= this.lastCandleTime) return;
+      this.lastCandleTime = lastTime;
+
+      const dir = last.close > last.open ? 'buy' : last.close < last.open ? 'sell' : null;
+      if (!dir) return;
+      if (positions.length >= this.s.maxOpenTrades) {
+        this.log(`تخطّي صفقة: وصلت للحد الأقصى ${this.s.maxOpenTrades} صفقات مفتوحة`);
+        return;
+      }
+      try {
+        await this.broker[dir](this.s.symbol, this.s.lot, this.s.stopLossPrice || 0, 'FlashBot');
+        this.stats.opened++;
+        this.log(`${dir === 'buy' ? '🟢 فتح شراء' : '🔴 فتح بيع'} ${this.s.lot} ${this.s.symbol} بعد شمعة ${dir === 'buy' ? 'خضراء' : 'حمراء'}`);
+      } catch (e) {
+        this.log(`تعذّر فتح الصفقة: ${e.message}`);
+      }
+    } catch (e) {
+      this.log(`خطأ: ${e.message}`);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async closeAll(positions) {
+    const list = positions || this.botPositions(await this.broker.getPositions());
+    for (const p of list) {
+      try {
+        await this.broker.closePosition(p.id);
+        this.stats.closed++;
+        this.stats.realized += this.profitOf(p);
+      } catch (e) {
+        this.log(`تعذّر إغلاق #${p.id}: ${e.message}`);
+      }
+    }
+    this.peaks = {};
+  }
+
+  stop(reason = 'user') {
+    this.stopped = true;
+    this.stopReason = reason;
+  }
+}
+
+
+
+
+/**
+ * Simulated broker for DEMO mode and tests. Prices are a random walk around
+ * a gold-like price. P/L uses 100 units per lot (XAUUSD contract size).
+ * Nothing here touches a real account.
+ */
+class DemoBroker {
+  constructor({ startBalance = 1000, price = 2650, magic = 20261220, tfMs = 60e3, now = () => Date.now(), rand = Math.random } = {}) {
+    this.balance = startBalance;
+    this.price = price;
+    this.magic = magic;
+    this.tfMs = tfMs;
+    this.now = now;
+    this.rand = rand;
+    this.positions = [];
+    this.nextId = 1;
+    this.candles = [];
+    this.contract = 100;
+  }
+
+  /** Advances the simulated market; called on every tick in DEMO mode. */
+  step(vol = 0.6) {
+    this.price = Math.max(1, this.price + (this.rand() - 0.5) * 2 * vol);
+    const t = Math.floor(this.now() / this.tfMs) * this.tfMs;
+    const last = this.candles[this.candles.length - 1];
+    if (!last || last.time !== t) {
+      this.candles.push({ time: t, open: this.price, high: this.price, low: this.price, close: this.price });
+      if (this.candles.length > 50) this.candles.shift();
+    } else {
+      last.close = this.price;
+      last.high = Math.max(last.high, this.price);
+      last.low = Math.min(last.low, this.price);
+    }
+    this.checkStops();
+  }
+
+  pnl(p) {
+    const diff = p.type === 'POSITION_TYPE_BUY' ? this.price - p.openPrice : p.openPrice - this.price;
+    return +(diff * p.volume * this.contract).toFixed(2);
+  }
+
+  checkStops() {
+    for (const p of [...this.positions]) {
+      if (!p.stopLoss) continue;
+      const hit = p.type === 'POSITION_TYPE_BUY' ? this.price <= p.stopLoss : this.price >= p.stopLoss;
+      if (hit) this.closePosition(p.id);
+    }
+  }
+
+  async getAccountInfo() {
+    const floating = this.positions.reduce((s, p) => s + this.pnl(p), 0);
+    return { balance: +this.balance.toFixed(2), equity: +(this.balance + floating).toFixed(2), currency: 'USD' };
+  }
+
+  async getPositions() {
+    return this.positions.map(p => ({ ...p, currentPrice: this.price, unrealizedProfit: this.pnl(p), profit: this.pnl(p) }));
+  }
+
+  async getCandles(symbol, timeframe, limit) {
+    return this.candles.slice(-limit).map(c => ({ ...c, time: new Date(c.time) }));
+  }
+
+  open(type, symbol, volume, stopLossPrice, comment) {
+    const p = {
+      id: this.nextId++, type, symbol, magic: this.magic, volume, comment,
+      openPrice: this.price, time: new Date(this.now()),
+      stopLoss: stopLossPrice > 0 ? (type === 'POSITION_TYPE_BUY' ? this.price - stopLossPrice : this.price + stopLossPrice) : undefined
+    };
+    this.positions.push(p);
+    return { positionId: String(p.id), stringCode: 'TRADE_RETCODE_DONE' };
+  }
+
+  async buy(symbol, volume, sl, comment) { return this.open('POSITION_TYPE_BUY', symbol, volume, sl, comment); }
+  async sell(symbol, volume, sl, comment) { return this.open('POSITION_TYPE_SELL', symbol, volume, sl, comment); }
+
+  async closePosition(id) {
+    const i = this.positions.findIndex(p => String(p.id) === String(id));
+    if (i < 0) throw new Error('position not found');
+    this.balance += this.pnl(this.positions[i]);
+    this.positions.splice(i, 1);
+    return { stringCode: 'TRADE_RETCODE_DONE' };
+  }
+
+  async connect() {}
+  async disconnect() {}
+}
+
+
+const $ = id => document.getElementById(id);
+let simT = Math.floor(Date.now()/60e3)*60e3, engine=null, broker=null, timer=null, logs=[];
+const now = () => simT;
+const money = v => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(2);
+const signCls = v => v > 0 ? 'plus' : v < 0 ? 'minus' : '';
+function setStatus(state){
+  const map = { running:['on','DEMO • RUNNING'], stopped:['','STOPPED'] };
+  const [cls, txt] = map[state] || ['','DISCONNECTED'];
+  $('dot').className = 'dot ' + cls; $('statusText').textContent = txt;
+}
+function showDash(on){ $('form').classList.toggle('hidden', on); $('dash').classList.toggle('hidden', !on); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const val = (id, d) => { const n = Number($(id).value); return isNaN(n) ? d : n; };
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const tf = $('timeframe').value, tfMs = TF_MS[tf];
+  simT = Math.floor(Date.now()/tfMs)*tfMs; logs = [];
+  broker = new DemoBroker({ startBalance: 1000, now, tfMs });
+  for (let i = 0; i < 3; i++) broker.step(0.15);
+  engine = new CandleStrategy(broker, {
+    symbol: $('symbol').value, lot: val('lot',0.01), timeframe: tf,
+    maxLossPercent: val('maxLossPercent',20), maxOpenTrades: val('maxOpenTrades',10),
+    stopLossPrice: val('stopLossPrice',0), pullbackPercent: val('pullbackPercent',10), minProfit: val('minProfit',1)
+  }, { magic: broker.magic, now, onLog: x => { logs.unshift(x); if (logs.length > 60) logs.pop(); } });
+  showDash(true); setStatus('running');
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    simT += tfMs / 12;               // one candle every 12 ticks
+    broker.step(0.35 * Math.sqrt(tfMs/60e3));
+    await engine.tick();
+    if (engine.stopped) { clearInterval(timer); setStatus('stopped'); }
+    render();
+  }, 500);
+});
+
+async function render(){
+  const ended = engine.stopped;
+  $('stopBtn').classList.toggle('hidden', ended); $('stopAllBtn').classList.toggle('hidden', ended); $('newBtn').classList.toggle('hidden', !ended);
+  const a = await broker.getAccountInfo();
+  $('sBal').textContent = money(a.balance); $('sEq').textContent = money(a.equity);
+  const fl = a.equity - a.balance; $('sPl').textContent = money(fl); $('sPl').className = signCls(fl);
+  const st = engine.stats;
+  $('sOpen').textContent = st.opened; $('sClosed').textContent = st.closed;
+  $('sReal').textContent = money(st.realized); $('sReal').className = signCls(st.realized);
+  const pos = engine.botPositions(await broker.getPositions());
+  $('positions').innerHTML = pos.length ? pos.map(p => {
+    const side = p.type === 'POSITION_TYPE_BUY' ? 'buy' : 'sell';
+    return `<div class="p"><span class="${side}">${side.toUpperCase()} ${p.volume}</span><span>@ ${p.openPrice.toFixed(2)}</span><b class="${signCls(p.profit)}">${money(p.profit)}</b></div>`;
+  }).join('') : '<div class="hint">لا توجد صفقات مفتوحة الآن.</div>';
+  $('logs').innerHTML = logs.map(l => `<div class="l"><time>${new Date(l.time).toLocaleTimeString()}</time>${escapeHtml(l.msg)}</div>`).join('');
+}
+async function stop(closeAll){
+  clearInterval(timer);
+  if (closeAll) await engine.closeAll();
+  engine.stop('user'); logs.unshift({ time: new Date(simT).toISOString(), msg: closeAll ? 'تم إيقاف البوت وإغلاق كل صفقاته' : 'تم إيقاف البوت' });
+  setStatus('stopped'); render();
+}
+$('stopBtn').onclick = () => stop(false);
+$('stopAllBtn').onclick = () => stop(true);
+$('newBtn').onclick = () => { showDash(false); setStatus(''); };
+</script>
+</body>
+</html>
