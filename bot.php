@@ -9,7 +9,8 @@ if (($_GET['do'] ?? '') === 'poll') { // سؤال خفيف كل دقيقة: هل
     $c = curl_init('https://jivytljpikjgynucqvss.supabase.co/rest/v1/rpc/bot_poll');
     curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['p_serial' => $m[1], 'p_account' => $m[2]]), CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'apikey: sb_publishable_IPPt6HfEbjjZf5dkpzhs0g_U9JTYpdi'], CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 4]);
     $d = json_decode((string) curl_exec($c), true); $ok = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE) === 200 && isset($d['rev'], $d['set']);
-    if (!$ok) { http_response_code(($d['message'] ?? '') === 'unknown_serial' ? 400 : 502); exit(($d['message'] ?? '') === 'unknown_serial' ? "error=unknown_serial\n" : "error=server\n"); }
+    $m = $d['message'] ?? ''; $known = in_array($m, ['unknown_serial', 'revoked'], true); // revoked: نُقل الاشتراك إلى حساب آخر
+    if (!$ok) { http_response_code($known ? 400 : 502); exit($known ? "error={$m}\n" : "error=server\n"); }
     $ai = mb_substr(preg_replace('/[\x00-\x1F<>=|]/u', ' ', (string) ($d['ai'] ?? '')), 0, 200); // ملخص السوق، سطر واحد
     exit("ok=1\nrev={$d['rev']}\nset={$d['set']}\nai={$ai}\n");
 }
